@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PreAmp — Confirmation · Midnights (Deluxe)</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:14px;background:#f4f6f9;color:#4d5761}
+button{cursor:pointer;border:none;background:none;font-family:inherit;font-size:14px;color:inherit}
+a{text-decoration:none;color:#0094FF}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh}
+.sidebar{width:160px;min-width:160px;background:#343434;color:#ccc;display:flex;flex-direction:column;flex-shrink:0}
+.sb-logo{padding:18px 16px 14px;letter-spacing:6px;font-size:13px;font-weight:700;color:#fff;border-bottom:1px solid #444}
+.sb-user{padding:10px 16px 12px;font-size:12px;border-bottom:1px solid #444}
+.sb-user strong{display:block;color:#fff;font-size:13px}
+.sb-user a{color:#999;font-size:11px}
+.sb-section{padding:8px 0}
+.sb-heading{padding:6px 16px 3px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;font-weight:600}
+.sb-link{display:flex;align-items:center;gap:8px;padding:7px 16px;color:#bbb;font-size:12px}
+.sb-link:hover,.sb-link.active{color:#fff;background:rgba(255,255,255,.07)}
+.sb-icon{width:16px;flex-shrink:0;opacity:.8}
+
+.main{flex:1;overflow:auto;min-width:0}
+.topbar{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:14px;padding:0 28px;position:sticky;top:0;z-index:100}
+.play-btn{width:32px;height:32px;border-radius:50%;background:#0094FF;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.tb-back{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:4px;border:1px solid #ddd;font-size:12px;color:#666;background:#fff;transition:.15s}
+.tb-back:hover{border-color:#0094FF;color:#0094FF;background:#f5f9ff}
+.tb-title{font-size:14px;font-weight:600;color:#222}
+.tb-sub{font-size:12px;color:#aaa}
+
+/* topbar status pill — changes with state */
+.tb-status{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;transition:.2s}
+.tb-status.published{background:#f6ffed;border:1px solid #b7eb8f;color:#389e0d}
+.tb-status.processing{background:#fffbe6;border:1px solid #ffe58f;color:#d48806}
+.tb-status.expired{background:#fff2f0;border:1px solid #ffccc7;color:#cf1322}
+
+.page{padding:24px 32px 40px;max-width:1100px}
+
+/* ── WIZARD TABS ── */
+.wiz-tabs{display:flex;background:#fff;border:1px solid #e4e4e4;border-radius:8px;overflow:hidden;margin:0 0 20px}
+.wiz-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;font-size:13px;color:#bbb;border-right:1px solid #e4e4e4;cursor:pointer;transition:.15s}
+.wiz-tab:last-child{border-right:none}
+.wiz-tab.active{color:#0094FF;background:#f8fbff;border-bottom:3px solid #0094FF}
+.wiz-tab.done{color:#52c41a}
+.wiz-tab span{font-weight:500}
+.wiz-tab svg{flex-shrink:0;opacity:.5}
+.wiz-tab.active svg,.wiz-tab.done svg{opacity:1}
+
+/* ── STATE SWITCHER (prototype tool) ── */
+.state-bar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e4e4e4;border-radius:8px;padding:10px 18px;margin-bottom:16px}
+.state-bar-label{font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.6px;flex-shrink:0}
+.state-btns{display:flex;gap:6px}
+.state-btn{display:inline-flex;align-items:center;gap:7px;padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;border:2px solid transparent;cursor:pointer;transition:.15s;background:#f5f5f5;color:#888}
+.state-btn:hover{opacity:.85}
+.state-btn.active-btn{border-width:2px}
+.state-btn.s-published.active-btn{background:#f6ffed;border-color:#52c41a;color:#389e0d}
+.state-btn.s-processing.active-btn{background:#fffbe6;border-color:#faad14;color:#d48806}
+.state-btn.s-expired.active-btn{background:#fff2f0;border-color:#ff4d4f;color:#cf1322}
+.state-btn svg{flex-shrink:0}
+.state-hint{font-size:11px;color:#bbb;margin-left:auto;font-style:italic}
+
+/* ── ALERT BANNERS ── */
+.alert-zone{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.alert{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-radius:8px;font-size:13px;line-height:1.55}
+.alert svg{flex-shrink:0;margin-top:2px}
+.alert-green{background:#f6ffed;border:1px solid #b7eb8f;color:#237804}
+.alert-red{background:#fff2f0;border:1px solid #ffa39e;color:#820014}
+.alert-orange{background:#fffbe6;border:1px solid #ffe58f;color:#7c4a03}
+.alert-blue{background:#e8f4ff;border:1px solid #91caff;color:#003eb3}
+.a-head{font-weight:700;margin-bottom:1px}
+
+/* ── PROJECT INFO CARD ── */
+.info-card{background:#fff;border:1px solid #e4e4e4;border-radius:8px;margin-bottom:16px;overflow:hidden}
+.info-card-header{padding:12px 20px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px}
+.info-card-header-title{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.7px}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.info-item{padding:15px 20px;border-right:1px solid #f2f2f2}
+.info-item:last-child{border-right:none}
+.info-label{font-size:10px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.info-value{font-size:14px;font-weight:600;color:#222}
+.info-sub{font-size:11px;color:#bbb;margin-top:3px}
+.sec-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#fff7e6;color:#d46b08;border:1px solid #ffd591}
+
+/* ── STATS ROW ── */
+.stats-row{display:flex;gap:12px;margin-bottom:16px}
+.stat-card{flex:1;background:#fff;border:1px solid #e4e4e4;border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.stat-icon{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.si-blue{background:#e8f4ff}.si-green{background:#f6ffed}.si-orange{background:#fff7e6}.si-red{background:#fff2f0}.si-purple{background:#f5f0ff}
+.stat-num{font-size:19px;font-weight:700;line-height:1}
+.stat-lbl{font-size:11px;color:#aaa;margin-top:3px}
+
+/* ── SECTION WRAPPER ── */
+.section{background:#fff;border:1px solid #e4e4e4;border-radius:8px;margin-bottom:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.section-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:#fafbfc;border-bottom:1px solid #eee}
+.section-title{font-size:14px;font-weight:700;color:#222;display:flex;align-items:center;gap:10px}
+.s-badge{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600;background:#e8f3ff;color:#0094FF}
+.section-hint{font-size:12px;color:#bbb}
+.cards-wrap{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+
+/* ══════════════════════════════════
+   RECIPIENT CARD
+══════════════════════════════════ */
+.rcard{border:1px solid #e8edf2;border-radius:8px;overflow:hidden;background:#fff;transition:box-shadow .15s,transform .1s}
+.rcard:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);transform:translateY(-1px)}
+.rcard-top{display:flex;align-items:center;justify-content:space-between;padding:13px 18px 11px;border-bottom:2px solid #f5f6f8}
+.rcard-name-cell{display:flex;align-items:center;gap:12px}
+.rc-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rc-icon.cg{background:#e8f0fe}.rc-icon.rl{background:#fff3e0}
+.rc-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.rc-title{font-size:15px;font-weight:700;color:#1a1a1a}
+.rc-sub{font-size:12px;color:#bbb;margin-top:3px}
+.rc-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-left:8px;vertical-align:middle}
+.tag-cg{background:#eef2ff;color:#5c73f2}.tag-rl{background:#fff3e0;color:#e08a00}.tag-ind{background:#f6ffed;color:#389e0d}
+
+/* status pill */
+.sp{display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+.sp::before{content:'';width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sp-active{background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f}.sp-active::before{background:#52c41a}
+.sp-expired{background:#fff2f0;color:#cf1322;border:1px solid #ffa39e}.sp-expired::before{background:#ff4d4f}
+.sp-pending{background:#fffbe6;color:#d48806;border:1px solid #ffe58f}.sp-pending::before{background:#faad14}
+.sp-processing{background:#e8f4ff;color:#0958d9;border:1px solid #91caff}.sp-processing::before{background:#0094FF}
+.sp-published{background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f}.sp-published::before{background:#52c41a}
+
+/* Card fields */
+.rcard-body{display:grid;gap:0;align-items:stretch;background:#fafbfc}
+.rcard-field{padding:11px 18px;border-right:1px solid #eef0f3;display:flex;flex-direction:column;gap:4px}
+.rcard-field:last-child{border-right:none}
+.rf-label{font-size:10px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:.5px}
+.rf-val{font-size:13px;font-weight:600;color:#333;line-height:1.3}
+.rf-time{font-size:11px;color:#bbb}
+.rf-none{font-size:12px;color:#ccc;font-style:italic}
+
+/* icon indicators */
+.ind-wrap{display:flex;align-items:center;gap:7px;margin-top:2px}
+.ind-dl-on{color:#0094FF}.ind-dl-off{color:#ccc}.ind-email-on{color:#cf1322}.ind-email-off{color:#52c41a}
+.ind-label-on{font-size:12px;font-weight:600}
+.ind-label-off{font-size:12px;font-weight:500;color:#bbb}
+
+/* exception */
+.exc-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;background:#fffbe6;color:#d48806;margin-top:2px;width:fit-content}
+.exc-none{font-size:12px;color:#ccc;font-style:italic;margin-top:4px}
+.cnt{display:inline-block;min-width:26px;padding:2px 8px;border-radius:5px;background:#e8f3ff;font-size:12px;font-weight:700;color:#0094FF;text-align:center}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:6px;font-size:13px;font-weight:500;transition:.15s;border:1px solid transparent;cursor:pointer}
+.btn-primary{background:#0094FF;color:#fff}.btn-primary:hover{background:#007de6}
+.btn-default{background:#fff;color:#555;border:1px solid #d9d9d9}.btn-default:hover{background:#f5f5f5}
+.btn-wide{min-width:140px;justify-content:center}
+
+.page-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid #eee}
+.nav-meta{font-size:12px;color:#bbb;text-align:center}
+
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:6px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.18);animation:mUp .2s ease;color:#fff;min-width:220px}
+.toast.success{background:#389e0d}
+@keyframes mUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sb-logo">PREAMP</div>
+  <div class="sb-user"><strong>Puneet Sharma</strong><a href="#">Log out ↗</a></div>
+  <div class="sb-section">
+    <div class="sb-heading">Main</div>
+    <a class="sb-link" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Account</a>
+    <a class="sb-link" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>Dashboard</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-heading">Projects</div>
+    <a class="sb-link active" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>Projects</a>
+    <a class="sb-link" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Recipients</a>
+    <a class="sb-link" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>Reports</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-heading">Settings</div>
+    <a class="sb-link" href="#"><span class="sb-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button class="tb-back" onclick="location.href='recipients-redesign-prototype.html'">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Recipients
+    </button>
+    <div class="play-btn">▶</div>
+    <span class="tb-title">Midnights (Deluxe)</span>
+    <span class="tb-sub">by Taylor Swift</span>
+    <span style="flex:1"></span>
+    <!-- topbar pill updates with state -->
+    <span class="tb-status expired" id="tb-status-pill">
+      <span id="tb-status-dot">●</span>
+      <span id="tb-status-txt">Expired</span>
+    </span>
+  </div>
+
+  <div class="page">
+
+    <!-- WIZARD TABS -->
+    <div class="wiz-tabs">
+      <div class="wiz-tab done">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52c41a" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span>Project Information</span>
+      </div>
+      <div class="wiz-tab done">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52c41a" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        <span>File Management</span>
+      </div>
+      <div class="wiz-tab done" onclick="location.href='recipients-redesign-prototype.html'" style="cursor:pointer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52c41a" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Recipients</span>
+      </div>
+      <div class="wiz-tab active">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span>Confirmation</span>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         STATE SWITCHER (prototype preview)
+    ═══════════════════════════════════ -->
+    <div class="state-bar">
+      <span class="state-bar-label">Preview state</span>
+      <div class="state-btns">
+        <button class="state-btn s-published" id="btn-published" onclick="setState('published')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Published
+        </button>
+        <button class="state-btn s-processing" id="btn-processing" onclick="setState('processing')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Processing
+        </button>
+        <button class="state-btn s-expired active-btn" id="btn-expired" onclick="setState('expired')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Expired
+        </button>
+      </div>
+      <span class="state-hint">Click a state to preview how this page looks</span>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         ALERT ZONE — swaps per state
+    ═══════════════════════════════════ -->
+    <div class="alert-zone" id="alert-zone">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- PROJECT INFO CARD (static) -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span class="info-card-header-title">Project Details</span>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Artist</div>
+          <div class="info-value">Taylor Swift</div>
+          <div class="info-sub">Singer-songwriter · Pop</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Project Title</div>
+          <div class="info-value">Midnights (Deluxe)</div>
+          <div class="info-sub">Studio Album · 23 tracks</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Security</div>
+          <div class="info-value" style="margin-top:2px">
+            <span class="sec-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Watermarked Audio
+            </span>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Rights</div>
+          <div class="info-value">© 2026 Taylor Swift</div>
+          <div class="info-sub">Republic Records · All rights reserved</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS ROW — updates per state -->
+    <div class="stats-row" id="stats-row">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- ══ LISTS SECTION ══ -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Lists
+          <span class="s-badge">3 lists &nbsp;·&nbsp; 26 contacts</span>
+        </div>
+        <span class="section-hint">Contact groups &amp; radio lists</span>
+      </div>
+      <div class="cards-wrap" id="lists-cards">
+        <!-- filled by JS (status badges change with state) -->
+      </div>
+    </div>
+
+    <!-- ══ ADDITIONS SECTION ══ -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Individual Additions
+          <span class="s-badge">3 contacts</span>
+        </div>
+        <span class="section-hint">Individually added recipients</span>
+      </div>
+      <div class="cards-wrap" id="additions-cards">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="page-nav">
+      <button class="btn btn-default btn-wide" onclick="location.href='recipients-redesign-prototype.html'">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Recipients
+      </button>
+      <div class="nav-meta" id="nav-meta">Last saved: 15 May 2026, 11:42 UTC</div>
+      <button class="btn btn-primary btn-wide" id="publish-btn" onclick="showToast('Project published!','success')">
+        Publish Project
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ──────────────────────────────────────────────
+   STATE DEFINITIONS
+────────────────────────────────────────────── */
+const STATES = {
+  published: {
+    topbarClass: 'published',
+    topbarTxt: 'Published',
+    alerts: `
+      <div class="alert alert-green">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#237804" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <div>
+          <div class="a-head">Project Published Successfully</div>
+          All recipients have been notified. Files are watermarked and live. Delivery completed on 26 Mar 2026 at 09:30 UTC.
+        </div>
+      </div>`,
+    stats: [
+      {icon:'si-blue', color:'#0094FF', svg:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', num:3, lbl:'Lists'},
+      {icon:'si-purple', color:'#531dab', svg:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', num:26, lbl:'Total Contacts'},
+      {icon:'si-green', color:'#52c41a', svg:'<polyline points="20 6 9 17 4 12"/>', num:26, lbl:'Delivered'},
+      {icon:'si-green', color:'#389e0d', svg:'<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>', num:26, lbl:'Emails Sent'},
+    ],
+    listStatus: ['sp-published','sp-published','sp-published'],
+    listStatusTxt: ['Published','Published','Published'],
+    addStatus: ['sp-published','sp-published','sp-published'],
+    addStatusTxt: ['Published','Published','Published'],
+    publishBtnTxt: 'Re-publish',
+    navMeta: 'Published: 26 Mar 2026, 09:30 UTC',
+  },
+  processing: {
+    topbarClass: 'processing',
+    topbarTxt: 'Processing…',
+    alerts: `
+      <div class="alert alert-blue">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#003eb3" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <div>
+          <div class="a-head">Files Are Being Processed</div>
+          Watermarking and delivery is in progress. This usually takes less than 30 minutes. Recipients will be notified automatically once complete.
+        </div>
+      </div>
+      <div class="alert alert-orange">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d46b08" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <div>
+          <div class="a-head">Notification Emails Will Be Sent Shortly</div>
+          3 recipients are queued for notification. Do not close this project until processing is complete.
+        </div>
+      </div>`,
+    stats: [
+      {icon:'si-blue', color:'#0094FF', svg:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', num:3, lbl:'Lists'},
+      {icon:'si-purple', color:'#531dab', svg:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', num:26, lbl:'Total Contacts'},
+      {icon:'si-blue', color:'#0094FF', svg:'<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>', num:26, lbl:'Processing'},
+      {icon:'si-orange', color:'#faad14', svg:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', num:3, lbl:'Pending Emails'},
+    ],
+    listStatus: ['sp-processing','sp-processing','sp-processing'],
+    listStatusTxt: ['Processing…','Processing…','Processing…'],
+    addStatus: ['sp-processing','sp-processing','sp-processing'],
+    addStatusTxt: ['Processing…','Processing…','Processing…'],
+    publishBtnTxt: 'Processing…',
+    navMeta: 'Processing started: 15 May 2026, 11:42 UTC',
+  },
+  expired: {
+    topbarClass: 'expired',
+    topbarTxt: 'Expired',
+    alerts: `
+      <div class="alert alert-red">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#820014" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div>
+          <div class="a-head">Project Expired</div>
+          This project's expiry date (30 Apr 2026) has passed. Recipients can no longer access or download files. Update the expiry date to re-activate delivery.
+        </div>
+      </div>
+      <div class="alert alert-orange">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d46b08" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div>
+          <div class="a-head">3 Recipients — Notification Email Not Sent</div>
+          Marcus Webb and 2 others have not yet received their notification email. Check that addresses are valid and the No Email toggle is off.
+        </div>
+      </div>`,
+    stats: [
+      {icon:'si-blue', color:'#0094FF', svg:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', num:3, lbl:'Lists'},
+      {icon:'si-purple', color:'#531dab', svg:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', num:26, lbl:'Total Contacts'},
+      {icon:'si-orange', color:'#faad14', svg:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', num:3, lbl:'Pending Emails'},
+      {icon:'si-red', color:'#ff4d4f', svg:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', num:2, lbl:'Expired Lists'},
+    ],
+    listStatus: ['sp-expired','sp-expired','sp-active'],
+    listStatusTxt: ['Expired','Expired','Active'],
+    addStatus: ['sp-active','sp-active','sp-pending'],
+    addStatusTxt: ['Active','Active','Pending'],
+    publishBtnTxt: 'Re-activate & Publish',
+    navMeta: 'Expired: 30 Apr 2026',
+  }
+};
+
+/* ──────────────────────────────────────────────
+   LIST DATA
+────────────────────────────────────────────── */
+const LISTS = [
+  {
+    icon: `<div class="rc-icon cg"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>`,
+    name:'Kate', tag:'<span class="tag tag-cg">Contact Group</span>', added:'02 Mar 2026', cnt:5,
+    avail:'01 Apr 2026', availT:'09:00 UTC', pub:'05 Apr 2026', pubT:'10:30 UTC', notif:'06 Apr 2026', notifT:'11:15 UTC',
+    dl:true, noEmail:false, exc:'2 individual overrides'
+  },
+  {
+    icon: `<div class="rc-icon rl"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>`,
+    name:'UK Promo Stations', tag:'<span class="tag tag-rl">Radio List</span>', added:'10 Mar 2026', cnt:18,
+    avail:'15 Mar 2026', availT:'08:00 UTC', pub:'20 Mar 2026', pubT:'09:00 UTC', notif:'21 Mar 2026', notifT:'07:45 UTC',
+    dl:true, noEmail:true, exc:null
+  },
+  {
+    icon: `<div class="rc-icon cg"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>`,
+    name:'US Press List', tag:'<span class="tag tag-cg">Contact Group</span>', added:'14 Mar 2026', cnt:3,
+    avail:'22 Mar 2026', availT:'14:00 UTC', pub:'25 Mar 2026', pubT:'10:00 UTC', notif:'26 Mar 2026', notifT:'09:30 UTC',
+    dl:false, noEmail:false, exc:'1 individual override'
+  }
+];
+
+const ADDITIONS = [
+  { initials:'JD', bg:'#7c3aed', name:'James Dawson', email:'james.dawson@studio.com', added:'18 Mar 2026',
+    avail:'20 Mar 2026', availT:'10:00 UTC', pub:'22 Mar 2026', pubT:'12:00 UTC', notif:'23 Mar 2026', notifT:'08:20 UTC', dl:true, noEmail:false },
+  { initials:'EM', bg:'#0891b2', name:'Elena Morse', email:'elena.morse@promo.co', added:'19 Mar 2026',
+    avail:'21 Mar 2026', availT:'09:00 UTC', pub:'24 Mar 2026', pubT:'11:30 UTC', notif:'25 Mar 2026', notifT:'10:05 UTC', dl:true, noEmail:true },
+  { initials:'MW', bg:'#059669', name:'Marcus Webb', email:'m.webb@recordlabel.com', added:'20 Mar 2026',
+    avail:'25 Mar 2026', availT:'13:00 UTC', pub:null, pubT:null, notif:null, notifT:null, dl:false, noEmail:false },
+];
+
+function dlInd(on) {
+  return on
+    ? `<div class="ind-wrap ind-dl-on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="ind-label-on" style="color:#0094FF">Enabled</span></div>`
+    : `<div class="ind-wrap ind-dl-off"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="ind-label-off">Disabled</span></div>`;
+}
+function emailInd(noEmail) {
+  return noEmail
+    ? `<div class="ind-wrap ind-email-on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#cf1322" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><line x1="22" y1="6" x2="12" y2="13"/><line x1="2" y1="6" x2="12" y2="13"/><line x1="17" y1="17" x2="22" y2="22" stroke="#cf1322" stroke-width="2.5"/><line x1="22" y1="17" x2="17" y2="22" stroke="#cf1322" stroke-width="2.5"/></svg><span class="ind-label-on" style="color:#cf1322">No Email</span></div>`
+    : `<div class="ind-wrap ind-email-off"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52c41a" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span class="ind-label-off" style="color:#52c41a">Email Sending</span></div>`;
+}
+
+function buildListCard(l, spClass, spTxt) {
+  return `
+  <div class="rcard">
+    <div class="rcard-top">
+      <div class="rcard-name-cell">
+        ${l.icon}
+        <div>
+          <div class="rc-title">${l.name} ${l.tag}</div>
+          <div class="rc-sub">Added ${l.added} &nbsp;·&nbsp; <span class="cnt">${l.cnt}</span> contacts</div>
+        </div>
+      </div>
+      <div class="rc-right"><span class="sp ${spClass}">${spTxt}</span></div>
+    </div>
+    <div class="rcard-body" style="grid-template-columns:repeat(3,1fr) repeat(3,auto)">
+      <div class="rcard-field">
+        <div class="rf-label">Available Date</div>
+        <div class="rf-val">${l.avail}</div><div class="rf-time">${l.availT}</div>
+      </div>
+      <div class="rcard-field">
+        <div class="rf-label">Publish Date</div>
+        <div class="rf-val">${l.pub}</div><div class="rf-time">${l.pubT}</div>
+      </div>
+      <div class="rcard-field">
+        <div class="rf-label">Last Notified</div>
+        <div class="rf-val">${l.notif}</div><div class="rf-time">${l.notifT}</div>
+      </div>
+      <div class="rcard-field" style="min-width:115px">
+        <div class="rf-label">Download</div>${dlInd(l.dl)}
+      </div>
+      <div class="rcard-field" style="min-width:120px">
+        <div class="rf-label">No Email</div>${emailInd(l.noEmail)}
+      </div>
+      <div class="rcard-field" style="min-width:155px">
+        <div class="rf-label">Exceptions</div>
+        ${l.exc
+          ? `<span class="exc-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${l.exc}</span>`
+          : `<span class="exc-none">No exceptions</span>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildAddCard(a, spClass, spTxt) {
+  return `
+  <div class="rcard">
+    <div class="rcard-top">
+      <div class="rcard-name-cell">
+        <div class="rc-avatar" style="background:${a.bg}">${a.initials}</div>
+        <div>
+          <div class="rc-title">${a.name} <span class="tag tag-ind">Individual</span></div>
+          <div class="rc-sub">${a.email} &nbsp;·&nbsp; Added ${a.added}</div>
+        </div>
+      </div>
+      <div class="rc-right"><span class="sp ${spClass}">${spTxt}</span></div>
+    </div>
+    <div class="rcard-body" style="grid-template-columns:repeat(3,1fr) repeat(2,auto)">
+      <div class="rcard-field">
+        <div class="rf-label">Available Date</div>
+        <div class="rf-val">${a.avail}</div><div class="rf-time">${a.availT}</div>
+      </div>
+      <div class="rcard-field">
+        <div class="rf-label">Publish Date</div>
+        ${a.pub ? `<div class="rf-val">${a.pub}</div><div class="rf-time">${a.pubT}</div>` : '<div class="rf-none">Not set</div>'}
+      </div>
+      <div class="rcard-field">
+        <div class="rf-label">Last Notified</div>
+        ${a.notif ? `<div class="rf-val">${a.notif}</div><div class="rf-time">${a.notifT}</div>` : '<div class="rf-none">Email not sent</div>'}
+      </div>
+      <div class="rcard-field" style="min-width:115px">
+        <div class="rf-label">Download</div>${dlInd(a.dl)}
+      </div>
+      <div class="rcard-field" style="min-width:120px">
+        <div class="rf-label">No Email</div>${emailInd(a.noEmail)}
+      </div>
+    </div>
+  </div>`;
+}
+
+function setState(state) {
+  const cfg = STATES[state];
+
+  // topbar pill
+  const pill = document.getElementById('tb-status-pill');
+  pill.className = 'tb-status ' + cfg.topbarClass;
+  document.getElementById('tb-status-txt').textContent = cfg.topbarTxt;
+
+  // alert zone
+  document.getElementById('alert-zone').innerHTML = cfg.alerts;
+
+  // stats row
+  document.getElementById('stats-row').innerHTML = cfg.stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-icon ${s.icon}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="${s.color}" stroke-width="2">${s.svg}</svg></div>
+      <div><div class="stat-num" style="color:${s.color}">${s.num}</div><div class="stat-lbl">${s.lbl}</div></div>
+    </div>`).join('');
+
+  // list cards
+  document.getElementById('lists-cards').innerHTML = LISTS.map((l, i) =>
+    buildListCard(l, cfg.listStatus[i], cfg.listStatusTxt[i])
+  ).join('');
+
+  // addition cards
+  document.getElementById('additions-cards').innerHTML = ADDITIONS.map((a, i) =>
+    buildAddCard(a, cfg.addStatus[i], cfg.addStatusTxt[i])
+  ).join('');
+
+  // bottom nav
+  document.getElementById('publish-btn').innerHTML =
+    cfg.publishBtnTxt + ' <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+  document.getElementById('nav-meta').textContent = cfg.navMeta;
+
+  // switcher buttons
+  document.querySelectorAll('.state-btn').forEach(b => b.classList.remove('active-btn'));
+  document.getElementById('btn-' + state).classList.add('active-btn');
+}
+
+// init with expired
+setState('expired');
+
+function showToast(msg, type='info') {
+  const w = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> ' + msg;
+  w.appendChild(t);
+  setTimeout(() => t.remove(), 3400);
+}
+</script>
+</body>
+</html>

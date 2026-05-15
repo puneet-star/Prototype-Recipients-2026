@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PreAmp — Recipients Schedule (v3)</title>
+<style>
+/* ── RESET & BASE ──────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:14px;background:#f7f7f7;color:#4d5761;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;border:none;background:none;font-family:inherit;font-size:14px;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:#4d5761}
+a{text-decoration:none;color:#0094FF}
+
+/* ── APP LAYOUT ────────────────────────────── */
+.app{display:flex;min-height:100vh}
+
+/* ── SIDEBAR ───────────────────────────────── */
+.sidebar{width:160px;min-width:160px;background:#343434;display:flex;flex-direction:column}
+.sb-logo{padding:18px 16px 14px;letter-spacing:6px;font-size:13px;font-weight:700;color:#fff;border-bottom:1px solid #444}
+.sb-user{padding:9px 16px 11px;border-bottom:1px solid #444}
+.sb-user strong{display:block;color:#fff;font-size:13px}
+.sb-user a{color:#999;font-size:11px}
+.sb-section{padding:8px 0}
+.sb-hdg{padding:5px 16px 3px;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#666;font-weight:600}
+.sb-link{display:flex;align-items:center;gap:8px;padding:7px 16px;color:#bbb;font-size:12px;text-decoration:none;transition:background .1s}
+.sb-link:hover,.sb-link.active{color:#fff;background:rgba(255,255,255,.07)}
+.sb-link svg{opacity:.7;flex-shrink:0}
+
+/* ── MAIN ──────────────────────────────────── */
+.main{flex:1;overflow:auto;min-width:0}
+.topbar{height:44px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:12px;padding:0 26px}
+.tb-arrow{color:#ccc;font-size:16px;padding:4px 8px;border-radius:3px;transition:.1s}
+.tb-arrow:hover{color:#555;background:#f5f5f5}
+.play-btn{width:32px;height:32px;border-radius:50%;background:#0094FF;color:#fff;display:flex;align-items:center;justify-content:center}
+
+/* ── FLOW SWITCHER ── */
+.flow-switcher{position:relative;margin-left:auto}
+.flow-switcher-btn{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:5px;border:1.5px solid #ffd591;background:#fff7e6;font-size:12px;font-weight:600;color:#7c4a00;cursor:pointer;transition:.15s;white-space:nowrap}
+.flow-switcher-btn:hover{border-color:#e08a00;background:#fff0cc}
+.flow-switcher-btn .fs-dot{width:8px;height:8px;border-radius:50%;background:#e08a00;flex-shrink:0}
+.flow-switcher-btn .fs-arrow{font-size:10px;color:#e08a00;margin-left:2px}
+.flow-dropdown{position:absolute;top:calc(100% + 6px);right:0;width:270px;background:#fff;border:1px solid #e0e0e0;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:500;display:none;overflow:hidden;animation:fsDown .15s ease}
+.flow-dropdown.open{display:block}
+@keyframes fsDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.fd-header{padding:10px 14px 8px;font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid #f0f0f0}
+.fd-option{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;cursor:pointer;transition:background .1s}
+.fd-option:hover{background:#f5f9ff}
+.fd-option.current{background:#fffbe6}
+.fd-option-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fd-option-icon.wmg{background:#e8f0fe}
+.fd-option-icon.caster{background:#fff3e0}
+.fd-option-body{flex:1}
+.fd-option-title{font-size:13px;font-weight:700;color:#222}
+.fd-option-sub{font-size:11px;color:#aaa;margin-top:2px;line-height:1.4}
+.fd-option-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;margin-top:4px}
+.fd-option-badge.active-badge{background:#fff7e6;color:#e08a00}
+.fd-option-badge.other-badge{background:#e8f3ff;color:#0094FF}
+
+.page{padding:22px 26px 40px;max-width:1060px}
+.page-eyebrow{font-size:17px;font-weight:400;color:#777;margin-bottom:2px}
+.page-meta{font-size:12px;color:#aaa}
+.page-meta b{color:#666;font-weight:600}
+
+/* ── WIZARD TABS ───────────────────────────── */
+.wiz-tabs{display:flex;background:#fff;border:1px solid #e2e2e2;border-radius:5px;overflow:hidden;margin:16px 0 4px}
+.wiz-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;font-size:13px;color:#aaa;border-right:1px solid #e2e2e2;cursor:pointer;transition:.15s;border-bottom:2px solid transparent}
+.wiz-tab:last-child{border-right:none}
+.wiz-tab svg{opacity:.4}
+.wiz-tab span{font-weight:500}
+.wiz-tab.active{color:#0094FF;border-bottom-color:#0094FF}
+.wiz-tab.active svg{opacity:1}
+.page-hint{font-size:12px;color:#bbb;margin-bottom:18px}
+
+/* ── SECTION CARD ──────────────────────────── */
+.card{background:#fff;border:1px solid #e2e2e2;border-radius:6px;margin-bottom:20px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #eee}
+.card-title{font-size:15px;font-weight:600;color:#222}
+
+/* ── SCHEDULE TABS ─────────────────────────── */
+.sched-tabs{display:flex;align-items:center;border-bottom:1px solid #eee;padding:0 20px}
+.sched-tab{padding:12px 0;margin-right:24px;font-size:14px;font-weight:500;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+.sched-tab:hover{color:#555}
+.sched-tab.active{color:#0094FF;border-bottom-color:#0094FF}
+
+/* ── SCHEDULE LIST ─────────────────────────── */
+.sched-toolbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px}
+.sort-btn{display:flex;align-items:center;gap:5px;font-size:12px;color:#888;cursor:pointer}
+.sort-btn:hover{color:#333}
+
+/* ── BUTTONS ───────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:4px;font-size:13px;font-weight:500;transition:.15s;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.btn-primary{background:#0094FF;color:#fff;border-color:#0094FF}
+.btn-primary:hover{background:#007de6;border-color:#007de6}
+.btn-default{background:#fff;color:#555;border-color:#d0d0d0}
+.btn-default:hover{background:#f5f5f5;border-color:#bbb}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-wide{min-width:90px;justify-content:center}
+.btn-icon{padding:5px 7px;border-radius:4px;color:#aaa;transition:.15s}
+.btn-icon:hover{background:#f5f5f5;color:#555}
+.btn-icon.danger:hover{background:#fff2f0;color:#ff4d4f}
+
+/* ── SCHEDULE CARD ─────────────────────────── */
+.sch-card{border:1px solid #e2e2e2;border-radius:6px;margin:0 20px 14px;overflow:visible}
+.sch-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none;transition:background .1s}
+.sch-header:hover{background:#fafbfc}
+.sch-chevron{display:flex;align-items:center;color:#bbb;transition:transform .2s;flex-shrink:0}
+.sch-chevron.open{transform:rotate(90deg)}
+.sch-date{font-size:14px;font-weight:600;color:#222;flex:1}
+.sch-status{padding:2px 9px;border-radius:3px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.sch-status.draft{background:#fff7e6;color:#d48806}
+.sch-status.active{background:#f6ffed;color:#389e0d}
+.sch-status.expired{background:#fff1f0;color:#cf1322}
+.sch-hdr-actions{display:flex;align-items:center;gap:4px}
+.sch-dl-wrap{display:flex;align-items:center;gap:6px;margin-left:12px;padding-left:12px;border-left:1px solid #eee;font-size:12px;font-weight:500;color:#555;flex-shrink:0}
+.sch-dl-wrap input[type=checkbox]{width:16px;height:16px;accent-color:#0094FF;cursor:pointer}
+
+/* ── SCHEDULE BODY ─────────────────────────── */
+.sch-body{padding:14px 16px 16px;border-top:1px solid #f0f0f0;background:#fafbfc}
+
+/* Search bar row */
+.search-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.search-wrap{flex:1;position:relative}
+.search-input{width:100%;padding:8px 12px 8px 36px;border:1px solid #d9d9d9;border-radius:4px;font-size:13px;transition:.15s;background:#fff}
+.search-input:focus{outline:none;border-color:#0094FF;box-shadow:0 0 0 2px rgba(0,148,255,.1)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#bbb;pointer-events:none}
+.search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#bbb;cursor:pointer;font-size:16px;display:none}
+.search-input:not(:placeholder-shown)~.search-clear{display:block}
+
+/* Search dropdown */
+.search-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #d9d9d9;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:200;overflow:hidden;display:none}
+.search-dropdown.show{display:block}
+.sd-section-label{padding:6px 12px 4px;font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.5px;background:#f9f9f9;border-bottom:1px solid #f0f0f0}
+.sd-item{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background .1s}
+.sd-item:hover{background:#f0f7ff}
+.sd-item:last-child{border-bottom:none}
+.sd-item-icon{width:30px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sd-item-icon.group{background:#eef2ff}
+.sd-item-icon.radio{background:#fff8e8}
+.sd-item-icon.contact{background:#f5f5f5}
+.sd-item-info{flex:1;min-width:0}
+.sd-item-name{font-size:13px;font-weight:600;color:#222}
+.sd-item-sub{font-size:11px;color:#999;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-item-badge{padding:1px 7px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;flex-shrink:0}
+.sd-item-badge.group{background:#eef2ff;color:#5c73f2}
+.sd-item-badge.radio{background:#fff8e8;color:#e08a00}
+.sd-empty{padding:14px 12px;text-align:center;color:#bbb;font-size:13px}
+
+/* ── RECIPIENTS LIST (unified) ─────────────── */
+.recip-section-label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;padding:0 2px}
+.recip-empty{padding:12px;text-align:center;background:#f5f5f5;border:1px dashed #e0e0e0;border-radius:4px;color:#bbb;font-size:12px;margin-bottom:4px}
+
+.recip-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#fff;border:1px solid #eee;border-radius:4px;margin-bottom:5px;transition:border-color .1s}
+.recip-row:hover{border-color:#d0d0d0}
+.recip-type-icon{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.recip-type-icon.group{background:#eef2ff}
+.recip-type-icon.radio{background:#fff8e8}
+.recip-type-icon.contact{background:#f0f0f0}
+.recip-info{flex:1;min-width:0}
+.recip-name{font-size:13px;font-weight:600;color:#222;display:flex;align-items:center;gap:7px}
+.recip-sub{font-size:11px;color:#999;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.type-badge{padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;flex-shrink:0}
+.type-badge.group{background:#eef2ff;color:#5c73f2}
+.type-badge.radio{background:#fff8e8;color:#e08a00}
+.recip-dl{display:flex;align-items:center;gap:5px;font-size:12px;color:#888;flex-shrink:0}
+.recip-dl input[type=checkbox]{width:15px;height:15px;accent-color:#0094FF;cursor:pointer}
+.recip-del{color:#ccc;padding:4px 6px;border-radius:3px;flex-shrink:0;transition:.15s}
+.recip-del:hover{color:#ff4d4f;background:#fff2f0}
+
+/* ── SUMMARY TAB ───────────────────────────── */
+.summary-table{width:100%;border-collapse:collapse;font-size:13px}
+.summary-table th{text-align:left;padding:9px 14px;background:#f5f7f9;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #eaecef}
+.summary-table th.center,.summary-table td.center{text-align:center}
+.summary-table td{padding:9px 14px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+.summary-table tr:last-child td{border-bottom:none}
+.summary-table tr:hover td{background:#fafbfc}
+.sum-name{font-weight:600;color:#222}
+.sum-email{font-size:11px;color:#999;margin-top:1px}
+.sum-sched{font-size:11px;color:#0094FF;background:#f0f7ff;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.status-dot{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500}
+.status-dot::before{content:'';width:6px;height:6px;border-radius:50%}
+.status-dot.active::before{background:#52c41a}.status-dot.active{color:#389e0d}
+.status-dot.expired::before{background:#F85B18}.status-dot.expired{color:#F85B18}
+.status-dot.pending::before{background:#faad14}.status-dot.pending{color:#d48806}
+
+/* ── PAGE NAV ──────────────────────────────── */
+.page-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid #eee}
+
+/* ═════════════════════════════════════════════
+   OVERLAYS & MODALS
+════════════════════════════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:500;display:none;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;box-shadow:0 10px 50px rgba(0,0,0,.2);display:flex;flex-direction:column;max-height:92vh;animation:mUp .2s ease}
+@keyframes mUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CREATE SCHEDULE MODAL ─────────────────── */
+.cs-modal{width:640px;max-width:96vw}
+.cs-header{display:flex;align-items:center;gap:14px;padding:18px 24px;background:#f9fafb;border-bottom:1px solid #eee;border-radius:8px 8px 0 0}
+.cs-icon{width:46px;height:46px;border-radius:50%;background:#0094FF;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cs-title{font-size:17px;font-weight:700;color:#222}
+.cs-body{padding:22px 24px;overflow-y:auto;flex:1}
+.cs-section-title{font-size:13px;font-weight:700;color:#333;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.cs-section-title .help-icon{color:#bbb;cursor:help}
+
+.field-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-group.grow{flex:1;min-width:130px}
+.field-group.w-date{width:170px}
+.field-group.w-time{width:120px}
+.field-group.w-tz{flex:1;min-width:180px}
+.field-label{font-size:11px;font-weight:700;color:#888;letter-spacing:.3px}
+.field-label .req{color:#ff4d4f;margin-left:1px}
+.field-input{padding:8px 11px;border:1.5px solid #d9d9d9;border-radius:4px;font-size:13px;transition:.15s;width:100%}
+.field-input:focus{outline:none;border-color:#0094FF;box-shadow:0 0 0 2px rgba(0,148,255,.1)}
+.field-select{padding:8px 11px;border:1.5px solid #d9d9d9;border-radius:4px;font-size:13px;background:#fff;width:100%;cursor:pointer}
+.field-select:focus{outline:none;border-color:#0094FF}
+
+.setting-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.setting-cb{width:17px;height:17px;accent-color:#0094FF;margin-top:2px;cursor:pointer;flex-shrink:0}
+.setting-label{font-size:13px;font-weight:600;color:#333}
+.setting-hint{font-size:11px;color:#aaa;margin-top:1px}
+.setting-sub{margin-top:10px;padding:12px;background:#f9fafb;border-radius:4px;border:1px solid #eee}
+
+.cs-footer{padding:14px 24px;border-top:1px solid #eee;display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border-radius:0 0 8px 8px}
+.cs-footer-hint{font-size:12px;color:#bbb}
+.cs-footer-hint a{color:#0094FF}
+.cs-footer-actions{display:flex;gap:8px}
+.cs-close{position:absolute;top:16px;right:18px;color:#bbb;font-size:20px;padding:2px 6px;line-height:1}
+.cs-close:hover{color:#555}
+
+/* ── BROWSE LISTS MODAL ────────────────────── */
+.bl-modal{width:640px;max-width:96vw;max-height:82vh}
+.bl-header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eee}
+.bl-title{font-size:15px;font-weight:700;color:#222}
+.bl-close{color:#bbb;font-size:18px;padding:2px 5px;line-height:1}
+.bl-close:hover{color:#555}
+.bl-body{flex:1;overflow-y:auto;padding:16px 20px}
+.bl-footer{padding:12px 20px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:8px;background:#fafafa;border-radius:0 0 8px 8px}
+
+/* sub-tabs */
+.sub-tabs{display:flex;border-bottom:2px solid #eee;margin-bottom:14px}
+.sub-tab{padding:8px 16px;font-size:13px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:500;transition:.15s}
+.sub-tab:hover{color:#333}
+.sub-tab.active{color:#0094FF;border-bottom-color:#0094FF}
+
+/* filter cascade */
+.filter-cascade{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.fc-group{}
+.fc-label{font-size:11px;font-weight:700;color:#888;margin-bottom:4px}
+.fc-select{width:100%;padding:7px 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:13px;background:#fff;cursor:pointer}
+.fc-select:focus{outline:none;border-color:#0094FF}
+.fc-select:disabled{opacity:.5;cursor:not-allowed}
+
+/* list items */
+.bl-list{border:1px solid #eee;border-radius:4px;max-height:220px;overflow-y:auto}
+.bl-item{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background .1s;border-bottom:1px solid #f5f5f5}
+.bl-item:last-child{border-bottom:none}
+.bl-item:hover{background:#f5f9ff}
+.bl-item.sel{background:#f0f7ff}
+.bl-radio{width:16px;height:16px;border:2px solid #d9d9d9;border-radius:50%;flex-shrink:0;transition:.15s;display:flex;align-items:center;justify-content:center}
+.bl-item.sel .bl-radio{border-color:#0094FF}
+.bl-item.sel .bl-radio::after{content:'';width:8px;height:8px;border-radius:50%;background:#0094FF;display:block}
+.bl-item-icon{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#eef2ff}
+.bl-item-info{flex:1}
+.bl-item-name{font-size:13px;font-weight:600;color:#222}
+.bl-item-meta{font-size:11px;color:#999;margin-top:1px}
+.bl-count{padding:2px 8px;background:#f5f5f5;border-radius:3px;font-size:11px;font-weight:600;color:#666}
+
+/* Radio list checkboxes */
+.rl-wrap{border:1px solid #eee;border-radius:4px;max-height:220px;overflow-y:auto}
+.rl-row{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background .1s;border-bottom:1px solid #f5f5f5}
+.rl-row:hover{background:#f9fafa}
+.rl-chk{width:16px;height:16px;border:1.5px solid #d0d0d0;border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s;background:#fff}
+.rl-chk.on{background:#0094FF;border-color:#0094FF}
+.rl-chk.on::after{content:'';display:block;width:9px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);margin-top:-2px}
+.rl-search-row{margin-bottom:10px;display:flex;gap:8px}
+.rl-search{flex:1;padding:7px 11px;border:1px solid #d9d9d9;border-radius:4px;font-size:13px}
+.rl-search:focus{outline:none;border-color:#0094FF}
+
+/* ── TOAST ─────────────────────────────────── */
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column-reverse;gap:7px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:5px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.18);animation:mUp .22s ease;pointer-events:all;color:#fff}
+.toast.info{background:#333}
+.toast.success{background:#52c41a}
+.toast.error{background:#ff4d4f}
+
+/* ── MISC ──────────────────────────────────── */
+.divider{border:none;border-top:1px solid #f0f0f0;margin:16px 0}
+.hint{font-size:12px;color:#999;margin-top:3px}
+
+/* ── EMPTY STATE ────────────────────────────── */
+.no-sched-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 20px;color:#bbb;text-align:center}
+.no-sched-empty svg{opacity:.25;margin-bottom:14px}
+.no-sched-empty .empty-title{font-size:15px;font-weight:600;color:#ccc;margin-bottom:6px}
+.no-sched-empty .empty-sub{font-size:13px;margin-bottom:18px}
+.no-sched-empty .empty-cta{padding:8px 18px;background:#0094FF;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer}
+
+/* ── MULTI-SELECT BULK DELETE ──────────── */
+.recip-chk{width:14px;height:14px;cursor:pointer;accent-color:#F5A623;flex-shrink:0}
+.recip-row.bulk-selected{background:#fff8ec!important;border-color:#F5A623!important}
+.caster-bulk-bar{display:none;align-items:center;gap:10px;padding:7px 14px;margin:0 0 10px;background:#f0f4ff;border:1px solid #c7d7fd;border-radius:7px;width:fit-content}
+.caster-bulk-bar.show{display:flex}
+.caster-bulk-bar .bb-count{font-size:13px;color:#374151;white-space:nowrap}
+.caster-bulk-bar .bb-count strong{color:#1e3a8a}
+.caster-bulk-bar .bb-del{padding:6px 14px;border-radius:6px;border:none;font-size:13px;font-weight:600;cursor:pointer;background:#1e3a8a;color:#fff;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.caster-bulk-bar .bb-cancel{padding:6px 10px;border-radius:6px;border:1px solid #c7d7fd;font-size:13px;cursor:pointer;background:#fff;color:#374151;white-space:nowrap}
+.bulk-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1100;display:none;align-items:center;justify-content:center}
+.bulk-overlay.show{display:flex}
+.bulk-modal{background:#fff;border-radius:14px;padding:28px;width:480px;max-width:95vw;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.bm-icon{width:42px;height:42px;border-radius:50%;background:#fff2f0;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.bm-title{font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:5px}
+.bm-sub{font-size:13px;color:#666;margin-bottom:18px;line-height:1.5}
+.bm-list{border:1px solid #eee;border-radius:8px;max-height:210px;overflow-y:auto;margin-bottom:22px;background:#fafafa}
+.bm-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f0f0f0;font-size:13px;color:#333}
+.bm-item:last-child{border-bottom:none}
+.bm-item-ic{width:26px;height:26px;border-radius:50%;background:#fee;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bm-item-name{font-weight:500}
+.bm-item-type{font-size:11px;color:#aaa;margin-left:4px}
+.bm-actions{display:flex;gap:10px;justify-content:flex-end}
+.bm-btn{padding:9px 22px;border-radius:7px;border:none;font-size:13px;font-weight:600;cursor:pointer}
+.bm-confirm{background:#1e3a8a;color:#fff}
+.bm-cancel-btn{background:#f0f0f0;color:#555}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ─── SIDEBAR ────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sb-logo">PREAMP</div>
+  <div class="sb-user"><strong>Puneet Sharma</strong><a href="#">Log out ↗</a></div>
+  <div class="sb-section">
+    <div class="sb-hdg">Main ∧</div>
+    <a class="sb-link" href="#">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account</a>
+    <a class="sb-link" href="#">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg>Radio List</a>
+    <a class="sb-link" href="#">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Contacts</a>
+    <a class="sb-link" href="#">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Departments</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-hdg">Projects ∧</div>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New</a>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Project List</a>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Statistics</a>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>eXpress Send</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-hdg">Content ∧</div>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>My Content</a>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15V3h18v12"/><polyline points="3 9 21 9"/><path d="M9 21l3-3 3 3"/></svg>My Playlist</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-hdg">Admin ∧</div>
+    <a class="sb-link" href="#"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Watermarking</a>
+  </div>
+</nav>
+
+<!-- ─── MAIN ──────────────────────────────── -->
+<div class="main">
+  <div class="topbar">
+    <button class="tb-arrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="19 20 9 12 19 4"/><line x1="5" y1="4" x2="5" y2="20"/></svg>
+    </button>
+    <div class="play-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    </div>
+    <button class="tb-arrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 20 15 12 5 4"/><line x1="19" y1="4" x2="19" y2="20"/></svg>
+    </button>
+
+    <!-- FLOW SWITCHER -->
+    <div class="flow-switcher" id="flow-sw">
+      <button class="flow-switcher-btn" onclick="toggleFlowDD()">
+        <span class="fs-dot"></span>
+        Caster Flow
+        <svg class="fs-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="flow-dropdown" id="flow-dd">
+        <div class="fd-header">Switch Recipient Flow</div>
+        <!-- WMG option — link to redesign -->
+        <div class="fd-option" onclick="location.href='recipients-redesign-prototype.html'">
+          <div class="fd-option-icon wmg">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="fd-option-body">
+            <div class="fd-option-title">WMG Recipients</div>
+            <div class="fd-option-sub">Group &amp; individual access control with toggles and date pickers</div>
+            <span class="fd-option-badge other-badge">→ Switch to this view</span>
+          </div>
+        </div>
+        <!-- Caster option — current -->
+        <div class="fd-option current">
+          <div class="fd-option-icon caster">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="fd-option-body">
+            <div class="fd-option-title">Caster / Others — Schedule Flow</div>
+            <div class="fd-option-sub">Time-based schedule slots with publish windows and contact sets</div>
+            <span class="fd-option-badge active-badge">✓ Current view</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="page-eyebrow">Edit Audio Project:</div>
+    <div class="page-meta">
+      <b>ID:</b> 5606 &nbsp;/&nbsp; <b>Artist Name:</b> Stress-Test-2026 ft. Stress-Test2025-26 &nbsp;/&nbsp;
+      <b>Title:</b> Stress-Test-v2 &nbsp;/&nbsp; <b>Expiry Date:</b> 30 Mar 2026
+    </div>
+
+    <!-- Wizard Tabs -->
+    <div class="wiz-tabs" style="margin-top:16px">
+      <div class="wiz-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span>Project Information</span>
+      </div>
+      <div class="wiz-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        <span>File Management</span>
+      </div>
+      <div class="wiz-tab active">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Recipients</span>
+      </div>
+      <div class="wiz-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span>Confirmation</span>
+      </div>
+    </div>
+    <div class="page-hint">Set up one or more schedules to control when recipients get access to this project.</div>
+
+    <!-- Recipients Card -->
+    <div class="card">
+      <!-- Schedules / Summary tabs -->
+      <div class="sched-tabs">
+        <div class="sched-tab active" id="tab-schedules" onclick="switchMainTab('schedules')">Schedules</div>
+        <div class="sched-tab" id="tab-summary" onclick="switchMainTab('summary')">Summary</div>
+      </div>
+
+      <!-- ── SCHEDULES TAB ─────────────────── -->
+      <div id="view-schedules">
+        <div class="sched-toolbar">
+          <button class="btn btn-primary" onclick="openCreateSchedule()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Create New Schedule
+          </button>
+          <div class="sort-btn" onclick="toggleSort()">
+            Sort by date
+            <svg id="sort-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+          </div>
+        </div>
+
+        <!-- BULK ACTION ROW (shown when recipients are selected) -->
+        <div class="caster-bulk-bar" id="caster-bulk-bar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e3a8a" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          <span class="bb-count"><strong id="caster-sel-count">0</strong> recipient(s) selected</span>
+          <button class="bb-del" onclick="openCasterBulkModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            Delete Selected
+          </button>
+          <button class="bb-cancel" onclick="clearCasterSelection()">Cancel</button>
+        </div>
+
+        <!-- ── EMPTY STATE (shown when all schedules deleted) ── -->
+        <div id="no-schedules-empty" class="no-sched-empty" style="display:none">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="empty-title">No Schedules Yet</div>
+          <div class="empty-sub">Create your first schedule to start sending to recipients.</div>
+          <button class="empty-cta" onclick="openCreateSchedule()">+ Create New Schedule</button>
+        </div>
+
+        <!-- ── SCHEDULE 1 (expanded, Active) ── -->
+        <div class="sch-card" id="sch-1">
+          <div class="sch-header" onclick="toggleSch('sch-1')">
+            <span class="sch-chevron open" id="ch-sch-1">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+            <span class="sch-date">Mon 15 Mar 2026 &nbsp;|&nbsp; 09:00 AM &nbsp; GMT+5:30</span>
+            <span class="sch-status active">Active</span>
+            <div class="sch-hdr-actions" onclick="event.stopPropagation()">
+              <button class="btn-icon" onclick="openEditSchedule('sch-1')" title="Edit schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="btn-icon danger" onclick="removeSchedule('sch-1')" title="Delete schedule">
+                <svg width="14" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+              </button>
+            </div>
+            <div class="sch-dl-wrap" onclick="event.stopPropagation()">
+              Download <input type="checkbox" checked title="Allow download for all in this schedule">
+            </div>
+          </div>
+
+          <div class="sch-body" id="body-sch-1">
+            <!-- Search -->
+            <div class="search-row">
+              <div class="search-wrap" id="sw-sch-1">
+                <span class="search-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input type="text" class="search-input" placeholder="Search for contacts and lists"
+                  oninput="handleSearch(this,'sch-1')" onfocus="showDropdown('sch-1')"
+                  onblur="setTimeout(()=>hideDropdown('sch-1'),180)" autocomplete="off">
+                <span class="search-clear" onclick="clearSearch(this,'sch-1')">×</span>
+                <div class="search-dropdown" id="sd-sch-1"></div>
+              </div>
+              <span style="font-size:12px;color:#bbb;flex-shrink:0">or</span>
+              <button class="btn btn-default btn-sm" onclick="openBrowseLists('sch-1')" style="flex-shrink:0">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Browse lists
+              </button>
+            </div>
+
+            <!-- Recipients (unified Lists + Contacts) -->
+            <div class="recip-section-label">Recipients &nbsp;<span style="font-weight:400;color:#bbb">(4 people across 2 lists + 1 contact)</span></div>
+            <div id="recip-list-sch-1">
+              <!-- Group: Kate -->
+              <div class="recip-row">
+                <div class="recip-type-icon group">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="recip-info">
+                  <div class="recip-name">
+                    Kate
+                    <span class="type-badge group">Group · 3 members</span>
+                  </div>
+                  <div class="recip-sub">Universal Music India &nbsp;·&nbsp; Contact Group</div>
+                </div>
+                <div class="recip-dl">
+                  Download <input type="checkbox" checked>
+                </div>
+                <button class="recip-del" onclick="removeRecip(this)" title="Remove">
+                  <svg width="13" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+                </button>
+              </div>
+              <!-- Radio List: UK Promo -->
+              <div class="recip-row">
+                <div class="recip-type-icon radio">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/></svg>
+                </div>
+                <div class="recip-info">
+                  <div class="recip-name">
+                    UK Promo Stations
+                    <span class="type-badge radio">Radio · 18 stations</span>
+                  </div>
+                  <div class="recip-sub">United Kingdom &nbsp;·&nbsp; Radio List</div>
+                </div>
+                <div class="recip-dl">
+                  Download <input type="checkbox" checked>
+                </div>
+                <button class="recip-del" onclick="removeRecip(this)" title="Remove">
+                  <svg width="13" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+                </button>
+              </div>
+              <!-- Individual contact -->
+              <div class="recip-row">
+                <div class="recip-type-icon contact">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div class="recip-info">
+                  <div class="recip-name">James Dawson</div>
+                  <div class="recip-sub">james.dawson@label.io &nbsp;·&nbsp; Individual Contact</div>
+                </div>
+                <div class="recip-dl">
+                  Download <input type="checkbox">
+                </div>
+                <button class="recip-del" onclick="removeRecip(this)" title="Remove">
+                  <svg width="13" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SCHEDULE 2 (collapsed, Draft) ── -->
+        <div class="sch-card" id="sch-2">
+          <div class="sch-header" onclick="toggleSch('sch-2')">
+            <span class="sch-chevron" id="ch-sch-2">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+            <span class="sch-date">Fri 20 Mar 2026 &nbsp;|&nbsp; 06:00 AM &nbsp; GMT+5:30</span>
+            <span class="sch-status draft">Draft</span>
+            <div class="sch-hdr-actions" onclick="event.stopPropagation()">
+              <button class="btn-icon" onclick="openEditSchedule('sch-2')" title="Edit schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="btn-icon danger" onclick="removeSchedule('sch-2')" title="Delete schedule">
+                <svg width="14" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+              </button>
+            </div>
+            <div class="sch-dl-wrap" onclick="event.stopPropagation()">
+              Download <input type="checkbox" title="Allow download for all">
+            </div>
+          </div>
+          <div class="sch-body" id="body-sch-2" style="display:none">
+            <div class="search-row">
+              <div class="search-wrap" id="sw-sch-2">
+                <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <input type="text" class="search-input" placeholder="Search for contacts and lists"
+                  oninput="handleSearch(this,'sch-2')" onfocus="showDropdown('sch-2')"
+                  onblur="setTimeout(()=>hideDropdown('sch-2'),180)" autocomplete="off">
+                <span class="search-clear" onclick="clearSearch(this,'sch-2')">×</span>
+                <div class="search-dropdown" id="sd-sch-2"></div>
+              </div>
+              <span style="font-size:12px;color:#bbb;flex-shrink:0">or</span>
+              <button class="btn btn-default btn-sm" onclick="openBrowseLists('sch-2')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Browse lists
+              </button>
+            </div>
+            <div class="recip-section-label">Recipients</div>
+            <div id="recip-list-sch-2">
+              <div class="recip-empty">No recipients added yet. Use search or Browse lists to add.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:0 20px 20px">
+          <button class="btn btn-default" style="width:100%;justify-content:center;border-style:dashed;color:#aaa" onclick="openCreateSchedule()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add another schedule
+          </button>
+        </div>
+      </div>
+
+      <!-- ── SUMMARY TAB ────────────────────── -->
+      <div id="view-summary" style="display:none;padding:20px">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Type</th>
+              <th>Schedule Date</th>
+              <th class="center">Download</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="sum-name">Kate Group</div><div class="sum-email">3 members · Universal Music India</div></td>
+              <td><span class="type-badge group">Group</span></td>
+              <td><span class="sum-sched">15 Mar 2026, 09:00</span></td>
+              <td class="center"><input type="checkbox" checked style="accent-color:#0094FF;width:15px;height:15px"></td>
+              <td class="center"><span class="status-dot active">Active</span></td>
+            </tr>
+            <tr>
+              <td><div class="sum-name">UK Promo Stations</div><div class="sum-email">18 stations · United Kingdom</div></td>
+              <td><span class="type-badge radio">Radio</span></td>
+              <td><span class="sum-sched">15 Mar 2026, 09:00</span></td>
+              <td class="center"><input type="checkbox" checked style="accent-color:#0094FF;width:15px;height:15px"></td>
+              <td class="center"><span class="status-dot active">Active</span></td>
+            </tr>
+            <tr>
+              <td><div class="sum-name">James Dawson</div><div class="sum-email">james.dawson@label.io</div></td>
+              <td><span style="font-size:11px;color:#888">Individual</span></td>
+              <td><span class="sum-sched">15 Mar 2026, 09:00</span></td>
+              <td class="center"><input type="checkbox" style="accent-color:#0094FF;width:15px;height:15px"></td>
+              <td class="center"><span class="status-dot active">Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page-nav">
+      <button class="btn btn-default btn-wide">← Back</button>
+      <button class="btn btn-primary btn-wide">Next →</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═════════════════════════════════════════
+  CREATE / EDIT SCHEDULE MODAL
+════════════════════════════════════════= -->
+<div class="overlay" id="cs-overlay" onclick="handleCsOverlay(event)">
+  <div class="modal cs-modal" style="position:relative">
+    <div class="cs-header">
+      <div class="cs-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+      <div>
+        <div class="cs-title" id="cs-modal-title">Create Schedule</div>
+        <div style="font-size:12px;color:#aaa;margin-top:2px">Set access date and permissions for recipients</div>
+      </div>
+      <button class="cs-close" onclick="closeCreateSchedule()" style="position:static;margin-left:auto">✕</button>
+    </div>
+
+    <div class="cs-body">
+      <!-- Publish Date Section -->
+      <div class="cs-section-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Available in Player
+        <span class="help-icon" title="Date and time when recipients can access this project">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </span>
+      </div>
+      <div class="field-row">
+        <div class="field-group w-date">
+          <div class="field-label"><span class="req">*</span> Available Date</div>
+          <input type="text" class="field-input" id="cs-date" placeholder="DD/MM/YYYY" value="15/03/2026">
+        </div>
+        <div class="field-group w-time">
+          <div class="field-label"><span class="req">*</span> Time</div>
+          <input type="time" class="field-input" id="cs-time" value="09:00">
+        </div>
+        <div class="field-group w-tz">
+          <div class="field-label"><span class="req">*</span> Time Zone</div>
+          <select class="field-select" id="cs-tz">
+            <option>IST - (UTC+05:30) India Standard Time</option>
+            <option>GMT - (UTC+00:00) Greenwich Mean Time</option>
+            <option>PDT - (UTC-07:00) Pacific Daylight Time (US)</option>
+            <option>EDT - (UTC-04:00) Eastern Daylight Time (US)</option>
+            <option>BST - (UTC+01:00) British Summer Time</option>
+          </select>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- Settings Section -->
+      <div class="cs-section-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0094FF" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41M2 12H4m16 0h2M4.93 4.93l1.41 1.41M18.66 18.66l1.41 1.41M12 2v2m0 16v2"/></svg>
+        Settings
+      </div>
+
+      <!-- Allow Download -->
+      <div class="setting-row">
+        <input type="checkbox" class="setting-cb" id="cs-download">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="setting-label">Allow Download</div>
+            <span class="help-icon" title="Recipients can download the audio files">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+          </div>
+          <div class="setting-hint">Allow recipients to download audio files from this project</div>
+        </div>
+      </div>
+
+      <!-- Send Email -->
+      <div class="setting-row">
+        <input type="checkbox" class="setting-cb" id="cs-sendemail" checked onchange="toggleEmailSub()">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="setting-label">Send Email</div>
+            <span class="help-icon" title="Send an email notification to recipients">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+          </div>
+          <div class="setting-hint">Send an email notification when the project becomes available</div>
+          <div class="setting-sub" id="email-sub">
+            <div style="font-size:12px;color:#555;margin-bottom:8px;font-weight:600">Notification Date &amp; Time</div>
+            <div class="field-row" style="margin-bottom:0">
+              <div class="field-group w-date">
+                <div class="field-label">Date</div>
+                <input type="text" class="field-input" placeholder="DD/MM/YYYY" value="15/03/2026" style="font-size:12px">
+              </div>
+              <div class="field-group w-time">
+                <div class="field-label">Time</div>
+                <input type="time" class="field-input" value="09:00" style="font-size:12px">
+              </div>
+              <div class="field-group w-tz">
+                <div class="field-label">Time Zone</div>
+                <select class="field-select" style="font-size:12px">
+                  <option>IST - (UTC+05:30) India Standard Time</option>
+                  <option>GMT - (UTC+00:00) Greenwich Mean Time</option>
+                  <option>PDT - (UTC-07:00) Pacific Daylight Time</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Set Expiry -->
+      <div class="setting-row">
+        <input type="checkbox" class="setting-cb" id="cs-expiry" onchange="toggleExpirySub()">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="setting-label">Set Expiry</div>
+            <span class="help-icon" title="Set when recipient access expires">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+          </div>
+          <div class="setting-hint">Set an expiry date after which recipients lose access</div>
+          <div class="setting-sub" id="expiry-sub" style="display:none">
+            <div style="font-size:12px;color:#555;margin-bottom:8px;font-weight:600">Expiry Date &amp; Time</div>
+            <div class="field-row" style="margin-bottom:0">
+              <div class="field-group w-date">
+                <div class="field-label">Date</div>
+                <input type="text" class="field-input" placeholder="DD/MM/YYYY" style="font-size:12px">
+              </div>
+              <div class="field-group w-time">
+                <div class="field-label">Time</div>
+                <input type="time" class="field-input" style="font-size:12px">
+              </div>
+              <div class="field-group w-tz">
+                <div class="field-label">Time Zone</div>
+                <select class="field-select" style="font-size:12px">
+                  <option>IST - (UTC+05:30) India Standard Time</option>
+                  <option>GMT - (UTC+00:00) Greenwich Mean Time</option>
+                  <option>PDT - (UTC-07:00) Pacific Daylight Time</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No Password -->
+      <div class="setting-row">
+        <input type="checkbox" class="setting-cb" id="cs-nopwd">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="setting-label">No Password Required</div>
+            <span class="help-icon" title="Recipients access without needing a password">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+          </div>
+          <div class="setting-hint">The access link works without requiring a password</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cs-footer">
+      <div class="cs-footer-hint">Default values are set in <a href="#">Preferences</a></div>
+      <div class="cs-footer-actions">
+        <button class="btn btn-default btn-wide" onclick="closeCreateSchedule()">Cancel</button>
+        <button class="btn btn-primary btn-wide" onclick="saveSchedule()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════════════════════════════
+  BROWSE LISTS MODAL
+════════════════════════════════════════= -->
+<div class="overlay" id="bl-overlay" onclick="handleBlOverlay(event)" style="z-index:600">
+  <div class="modal bl-modal">
+    <div class="bl-header">
+      <div class="bl-title">Select Recipients From Groups</div>
+      <button class="bl-close" onclick="closeBrowseLists()">✕</button>
+    </div>
+    <div class="bl-body">
+      <div class="sub-tabs">
+        <div class="sub-tab active" onclick="switchBlTab(this,'bl-cg')">Contact Groups</div>
+        <div class="sub-tab" onclick="switchBlTab(this,'bl-fav')">Favorites</div>
+        <div class="sub-tab" onclick="switchBlTab(this,'bl-rl')">Radio Lists</div>
+      </div>
+
+      <!-- Contact Groups tab -->
+      <div id="bl-cg">
+        <div class="filter-cascade">
+          <div class="fc-group">
+            <div class="fc-label">Country</div>
+            <select class="fc-select" onchange="onCountryChange(this)">
+              <option value="">India</option>
+              <option>United Kingdom</option>
+              <option>United States</option>
+              <option>France</option>
+            </select>
+          </div>
+          <div class="fc-group">
+            <div class="fc-label">Label</div>
+            <select class="fc-select" id="bl-label" onchange="onLabelChange(this)">
+              <option value="">-Select-</option>
+              <option>Universal Music India</option>
+              <option>EMI Records</option>
+              <option>Def Jam India</option>
+            </select>
+          </div>
+          <div class="fc-group">
+            <div class="fc-label">Department</div>
+            <select class="fc-select" id="bl-dept" disabled onchange="onDeptChange(this)">
+              <option value="">-Select-</option>
+              <option>Promotions</option>
+              <option>Press & Media</option>
+              <option>Sales</option>
+            </select>
+          </div>
+          <div class="fc-group">
+            <div class="fc-label">Lists</div>
+            <select class="fc-select" id="bl-list" disabled>
+              <option value="">-Select-</option>
+              <option>Press A-List</option>
+              <option>Blog & Online Media</option>
+              <option>Retail Buyers</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#999;margin-bottom:8px">Select a list to add to this schedule:</div>
+        <div class="bl-list">
+          <div class="bl-item sel" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">Press A-List</div><div class="bl-item-meta">Promotions · Universal Music India</div></div>
+            <span class="bl-count">24 members</span>
+          </div>
+          <div class="bl-item" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">Blog &amp; Online Media</div><div class="bl-item-meta">Promotions · EMI Records</div></div>
+            <span class="bl-count">11 members</span>
+          </div>
+          <div class="bl-item" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">Retail Buyers</div><div class="bl-item-meta">Sales · Universal Music India</div></div>
+            <span class="bl-count">7 members</span>
+          </div>
+          <div class="bl-item" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">International Partners</div><div class="bl-item-meta">Licensing · Def Jam India</div></div>
+            <span class="bl-count">19 members</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Favorites tab -->
+      <div id="bl-fav" style="display:none">
+        <div class="bl-list">
+          <div class="bl-item" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon" style="background:#fffbea;font-size:16px">⭐</div>
+            <div class="bl-item-info"><div class="bl-item-name">My Core Promo List</div><div class="bl-item-meta">Saved 08 Jan 2026</div></div>
+            <span class="bl-count">14 members</span>
+          </div>
+          <div class="bl-item" onclick="selectBlItem(this)">
+            <div class="bl-radio"></div>
+            <div class="bl-item-icon" style="background:#fffbea;font-size:16px">⭐</div>
+            <div class="bl-item-info"><div class="bl-item-name">Key Journalists 2026</div><div class="bl-item-meta">Saved 02 Mar 2026</div></div>
+            <span class="bl-count">8 members</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radio Lists tab -->
+      <div id="bl-rl" style="display:none">
+        <div class="rl-search-row">
+          <div class="fc-group" style="min-width:160px;flex:none">
+            <div class="fc-label">Country</div>
+            <select class="fc-select"><option>United Kingdom</option><option>United States</option><option>India</option></select>
+          </div>
+          <div class="fc-group" style="flex:1">
+            <div class="fc-label">Search</div>
+            <input type="text" class="rl-search" placeholder="Search radio lists…">
+          </div>
+        </div>
+        <div class="rl-wrap">
+          <div class="rl-row" onclick="toggleRl(this)">
+            <div class="rl-chk on"></div>
+            <div class="bl-item-icon" style="background:#fff8e8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">BBC Radio Network</div><div class="bl-item-meta">United Kingdom · National</div></div>
+            <span class="bl-count">12 stations</span>
+          </div>
+          <div class="rl-row" onclick="toggleRl(this)">
+            <div class="rl-chk"></div>
+            <div class="bl-item-icon" style="background:#fff8e8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">UK Commercial Radio</div><div class="bl-item-meta">United Kingdom · Commercial</div></div>
+            <span class="bl-count">18 stations</span>
+          </div>
+          <div class="rl-row" onclick="toggleRl(this)">
+            <div class="rl-chk"></div>
+            <div class="bl-item-icon" style="background:#fff8e8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg></div>
+            <div class="bl-item-info"><div class="bl-item-name">Kiss FM Group</div><div class="bl-item-meta">United Kingdom · Youth</div></div>
+            <span class="bl-count">5 stations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bl-footer">
+      <button class="btn btn-default btn-wide" onclick="closeBrowseLists()">Cancel</button>
+      <button class="btn btn-primary btn-wide" onclick="addFromBrowse()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ── FLOW SWITCHER ── */
+function toggleFlowDD() {
+  document.getElementById('flow-dd').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const sw = document.getElementById('flow-sw');
+  if (sw && !sw.contains(e.target)) {
+    document.getElementById('flow-dd').classList.remove('open');
+  }
+});
+
+/* ─── MOCK DATA ──────────────────────── */
+const MOCK = {
+  lists:[
+    {type:'group',name:'Kate',count:3,org:'Universal Music India'},
+    {type:'group',name:'Press A-List',count:24,org:'Universal Music India'},
+    {type:'group',name:'Blog & Online Media',count:11,org:'EMI Records'},
+    {type:'group',name:'Retail Buyers',count:7,org:'Universal Music India'},
+    {type:'group',name:'International Partners',count:19,org:'Def Jam India'},
+    {type:'radio',name:'BBC Radio Network',count:12,org:'United Kingdom'},
+    {type:'radio',name:'UK Promo Stations',count:18,org:'United Kingdom'},
+    {type:'radio',name:'Kiss FM Group',count:5,org:'United Kingdom'},
+  ],
+  contacts:[
+    {name:'Puneet Sharma',email:'puneetqss@outlook.com'},
+    {name:'Puneet QSS',email:'puneet.sharma@qsstechnosoft.com'},
+    {name:'Divya Joshi',email:'divya@qsstechnosoft.com'},
+    {name:'James Dawson',email:'james.dawson@label.io'},
+    {name:'Sarah Mitchell',email:'sarah.m@promoagency.com'},
+    {name:'Tom Harris',email:'tom@radiouk.co.uk'},
+  ]
+};
+
+let activeBrowseSchedule = null;
+
+/* ─── MAIN TAB SWITCH ────────────────── */
+function switchMainTab(tab){
+  document.getElementById('view-schedules').style.display = tab==='schedules'?'':'none';
+  document.getElementById('view-summary').style.display   = tab==='summary'?'':'none';
+  document.getElementById('tab-schedules').classList.toggle('active', tab==='schedules');
+  document.getElementById('tab-summary').classList.toggle('active', tab==='summary');
+}
+
+/* ─── SCHEDULE EXPAND / COLLAPSE ─────── */
+function toggleSch(id){
+  const body = document.getElementById('body-'+id);
+  const ch   = document.getElementById('ch-'+id);
+  const open = body.style.display!=='none';
+  body.style.display = open ? 'none' : '';
+  ch.classList.toggle('open', !open);
+}
+
+/* ─── SORT TOGGLE ────────────────────── */
+function toggleSort(){
+  const ic = document.getElementById('sort-icon');
+  const up = ic.getAttribute('data-up')==='1';
+  ic.setAttribute('data-up', up?'0':'1');
+  ic.innerHTML = up
+    ? '<polyline points="18 9 12 15 6 9"/>'
+    : '<polyline points="18 15 12 9 6 15"/>';
+  showToast('Sorted by date '+(up?'descending':'ascending'));
+}
+
+/* ─── REMOVE SCHEDULE ────────────────── */
+function removeSchedule(id){
+  if(!confirm('Delete this schedule? All recipient assignments in it will be removed.')) return;
+  const el = document.getElementById(id);
+  el.style.transition='opacity .25s';
+  el.style.opacity='0';
+  setTimeout(()=>{
+    el.remove();
+    // Show empty state if no more schedule cards
+    const cards = document.querySelectorAll('#view-schedules .sch-card');
+    if(!cards.length){
+      const es = document.getElementById('no-schedules-empty');
+      if(es) es.style.display='';
+    }
+  },270);
+  showToast('Schedule deleted.','info');
+}
+
+/* ─── REMOVE RECIPIENT ROW ────────────── */
+function removeRecip(btn){
+  const row = btn.closest('.recip-row');
+  row.style.transition='opacity .25s';
+  row.style.opacity='0';
+  setTimeout(()=>row.remove(),270);
+  showToast('Recipient removed.','info');
+}
+
+/* ─── CREATE / EDIT SCHEDULE MODAL ───── */
+let editingScheduleId = null;   // null = create, string = editing existing
+let schedCounter = 100;         // ID counter for new schedules
+
+function openCreateSchedule(){
+  editingScheduleId = null;
+  document.getElementById('cs-modal-title').textContent = 'Create Schedule';
+  document.getElementById('cs-date').value = '';
+  document.getElementById('cs-time').value = '09:00';
+  document.getElementById('cs-download').checked = false;
+  document.getElementById('cs-sendemail').checked = true;
+  document.getElementById('cs-expiry').checked = false;
+  document.getElementById('cs-nopwd').checked = false;
+  document.getElementById('email-sub').style.display = '';
+  document.getElementById('expiry-sub').style.display = 'none';
+  document.getElementById('cs-overlay').classList.add('show');
+}
+
+function openEditSchedule(id){
+  editingScheduleId = id;
+  document.getElementById('cs-modal-title').textContent = 'Edit Schedule';
+  // Read the current label from the card header
+  const dateSpan = document.querySelector(`#${id} .sch-date`);
+  if(dateSpan){
+    // Try to extract date + time from the label e.g. "Mon 15 Mar 2026 | 09:00 AM  GMT+5:30"
+    const txt = dateSpan.textContent;
+    const timePart = txt.match(/(\d{1,2}:\d{2})/);
+    if(timePart) document.getElementById('cs-time').value = timePart[1];
+  }
+  const dlChk = document.querySelector(`#${id} .sch-dl-wrap input[type=checkbox]`);
+  if(dlChk) document.getElementById('cs-download').checked = dlChk.checked;
+  document.getElementById('cs-sendemail').checked = true;
+  document.getElementById('cs-expiry').checked = false;
+  document.getElementById('cs-nopwd').checked = false;
+  document.getElementById('email-sub').style.display = '';
+  document.getElementById('expiry-sub').style.display = 'none';
+  document.getElementById('cs-overlay').classList.add('show');
+}
+
+function closeCreateSchedule(){
+  document.getElementById('cs-overlay').classList.remove('show');
+  editingScheduleId = null;
+}
+function handleCsOverlay(e){
+  if(e.target===document.getElementById('cs-overlay')) closeCreateSchedule();
+}
+
+function saveSchedule(){
+  const d   = document.getElementById('cs-date').value.trim();
+  const t   = document.getElementById('cs-time').value;
+  const tz  = document.getElementById('cs-tz').value.split(' - ')[0]; // e.g. "IST"
+  const dl  = document.getElementById('cs-download').checked;
+  const exp = document.getElementById('cs-expiry').checked;
+
+  if(!d){ showToast('Please enter an available date.','error'); return; }
+
+  // Format the header label
+  const label = `${d} &nbsp;|&nbsp; ${t} &nbsp; ${tz}`;
+
+  if(editingScheduleId){
+    /* ── UPDATE existing card ── */
+    const dateSpan = document.querySelector(`#${editingScheduleId} .sch-date`);
+    if(dateSpan) dateSpan.innerHTML = label;
+    const dlChk = document.querySelector(`#${editingScheduleId} .sch-dl-wrap input[type=checkbox]`);
+    if(dlChk) dlChk.checked = dl;
+    closeCreateSchedule();
+    showToast('Schedule updated.', 'success');
+
+  } else {
+    /* ── INSERT new card ── */
+    schedCounter++;
+    const newId = 'sch-' + schedCounter;
+
+    const card = document.createElement('div');
+    card.className = 'sch-card';
+    card.id = newId;
+    card.innerHTML = `
+      <div class="sch-header" onclick="toggleSch('${newId}')">
+        <span class="sch-chevron open" id="ch-${newId}">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </span>
+        <span class="sch-date">${label}</span>
+        <span class="sch-status draft">Draft</span>
+        <div class="sch-hdr-actions" onclick="event.stopPropagation()">
+          <button class="btn-icon" onclick="openEditSchedule('${newId}')" title="Edit schedule">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn-icon danger" onclick="removeSchedule('${newId}')" title="Delete schedule">
+            <svg width="14" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+          </button>
+        </div>
+        <div class="sch-dl-wrap" onclick="event.stopPropagation()">
+          Download <input type="checkbox" ${dl ? 'checked' : ''} title="Allow download for all in this schedule">
+        </div>
+      </div>
+
+      <div class="sch-body" id="body-${newId}">
+        <div class="search-row">
+          <div class="search-wrap" id="sw-${newId}">
+            <span class="search-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input type="text" class="search-input" placeholder="Search for contacts and lists"
+              oninput="handleSearch(this,'${newId}')" onfocus="showDropdown('${newId}')"
+              onblur="setTimeout(()=>hideDropdown('${newId}'),180)" autocomplete="off">
+            <span class="search-clear" onclick="clearSearch(this,'${newId}')">×</span>
+            <div class="search-dropdown" id="sd-${newId}"></div>
+          </div>
+          <span style="font-size:12px;color:#bbb;flex-shrink:0">or</span>
+          <button class="btn btn-default btn-sm" onclick="openBrowseLists('${newId}')" style="flex-shrink:0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Browse lists
+          </button>
+        </div>
+
+        <div class="recip-section-label">Recipients &nbsp;<span style="font-weight:400;color:#bbb" id="rc-count-${newId}">(0 people)</span></div>
+        <div id="recip-list-${newId}">
+          <div class="recip-empty">No recipients yet — search or browse to add lists and contacts</div>
+        </div>
+      </div>`;
+
+    // Insert before the toolbar so it appears under existing cards
+    const container = document.getElementById('view-schedules');
+    const toolbar = container.querySelector('.sched-toolbar');
+    container.insertBefore(card, toolbar.nextSibling);
+
+    // Show empty state message if this is first
+    hideEmptyState();
+    closeCreateSchedule();
+    showToast('Schedule created. Now add recipients to it.', 'success');
+
+    // Auto-expand the new card
+    setTimeout(()=> card.querySelector('.sch-body').scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+  }
+}
+
+function toggleEmailSub(){
+  document.getElementById('email-sub').style.display =
+    document.getElementById('cs-sendemail').checked ? '' : 'none';
+}
+function toggleExpirySub(){
+  document.getElementById('expiry-sub').style.display =
+    document.getElementById('cs-expiry').checked ? '' : 'none';
+}
+
+function hideEmptyState(){
+  const es = document.getElementById('no-schedules-empty');
+  if(es) es.style.display = 'none';
+}
+
+/* ─── BROWSE LISTS MODAL ─────────────── */
+function openBrowseLists(schedId){
+  activeBrowseSchedule = schedId;
+  document.getElementById('bl-overlay').classList.add('show');
+}
+function closeBrowseLists(){
+  document.getElementById('bl-overlay').classList.remove('show');
+}
+function handleBlOverlay(e){
+  if(e.target===document.getElementById('bl-overlay')) closeBrowseLists();
+}
+function switchBlTab(el, tabId){
+  document.querySelectorAll('#bl-overlay .sub-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['bl-cg','bl-fav','bl-rl'].forEach(id=>{
+    document.getElementById(id).style.display = (id===tabId)?'':'none';
+  });
+}
+function selectBlItem(el){
+  el.closest('.bl-list,.rl-wrap').querySelectorAll('.bl-item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function toggleRl(el){
+  el.querySelector('.rl-chk').classList.toggle('on');
+}
+function onCountryChange(sel){
+  document.getElementById('bl-label').disabled = !sel.value;
+  document.getElementById('bl-dept').disabled = true;
+  document.getElementById('bl-list').disabled = true;
+}
+function onLabelChange(sel){
+  document.getElementById('bl-dept').disabled = !sel.value;
+  document.getElementById('bl-list').disabled = true;
+}
+function onDeptChange(sel){
+  document.getElementById('bl-list').disabled = !sel.value;
+}
+function addFromBrowse(){
+  const sel = document.querySelector('#bl-cg .bl-item.sel, #bl-fav .bl-item.sel');
+  const rlChk = document.querySelectorAll('#bl-rl .rl-chk.on');
+
+  let added=0;
+  if(sel){
+    const name = sel.querySelector('.bl-item-name').textContent;
+    const count = sel.querySelector('.bl-count').textContent;
+    const meta = sel.querySelector('.bl-item-meta')?.textContent || '';
+    const isRadio = sel.closest('#bl-rl') !== null;
+    addRecipRow(activeBrowseSchedule, isRadio?'radio':'group', name, count, meta);
+    added++;
+  }
+  rlChk.forEach(chk=>{
+    const row = chk.closest('.rl-row');
+    const name = row.querySelector('.bl-item-name').textContent;
+    const count = row.querySelector('.bl-count').textContent;
+    const meta = row.querySelector('.bl-item-meta').textContent;
+    addRecipRow(activeBrowseSchedule, 'radio', name, count, meta);
+    added++;
+  });
+
+  if(!added){ showToast('Please select a list first.','error'); return; }
+  closeBrowseLists();
+  showToast('Added to schedule.','success');
+}
+
+function addRecipRow(schedId, type, name, count, meta){
+  const list = document.getElementById('recip-list-'+schedId);
+  if(!list) return;
+  // Remove empty state if present
+  const empty = list.querySelector('.recip-empty');
+  if(empty) empty.remove();
+
+  const iconColor = type==='radio'?'#e08a00':'#5c73f2';
+  const iconBg = type==='radio'?'#fff8e8':'#eef2ff';
+  const badgeText = type==='radio'?`Radio · ${count}`:`Group · ${count}`;
+  const icon = type==='radio'
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg>`
+    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+
+  const div = document.createElement('div');
+  div.className='recip-row';
+  div.innerHTML=`
+    <input type="checkbox" class="recip-chk caster-chk" onclick="event.stopPropagation()" onchange="updateCasterBulkBar()">
+    <div class="recip-type-icon ${type}" style="background:${iconBg}">${icon}</div>
+    <div class="recip-info">
+      <div class="recip-name">${name} <span class="type-badge ${type}">${badgeText}</span></div>
+      <div class="recip-sub">${meta}</div>
+    </div>
+    <div class="recip-dl">Download <input type="checkbox"></div>
+    <button class="recip-del" onclick="removeRecip(this)" title="Remove">
+      <svg width="13" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+    </button>`;
+  list.appendChild(div);
+}
+
+/* ─── SEARCH AUTOCOMPLETE ─────────────── */
+function handleSearch(input, schedId){
+  const q = input.value.toLowerCase().trim();
+  showDropdown(schedId, q);
+}
+
+function showDropdown(schedId, q=''){
+  const sd = document.getElementById('sd-'+schedId);
+  if(!q){ sd.classList.remove('show'); return; }
+
+  const lists = MOCK.lists.filter(l=>l.name.toLowerCase().includes(q));
+  const contacts = MOCK.contacts.filter(c=>
+    c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q));
+
+  if(!lists.length && !contacts.length){
+    sd.innerHTML='<div class="sd-empty">No results found</div>';
+    sd.classList.add('show'); return;
+  }
+
+  let html='';
+  if(lists.length){
+    html+=`<div class="sd-section-label">Lists &amp; Groups</div>`;
+    lists.forEach(l=>{
+      const ic = l.type==='radio'
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c73f2" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+      const bg = l.type==='radio'?'#fff8e8':'#eef2ff';
+      html+=`<div class="sd-item" onclick="addFromSearch('${schedId}','${l.type}','${l.name}','${l.count}','${l.org}')">
+        <div class="sd-item-icon ${l.type}" style="background:${bg}">${ic}</div>
+        <div class="sd-item-info">
+          <div class="sd-item-name">${l.name} <span style="font-weight:400;color:#bbb;font-size:11px">(${l.count})</span></div>
+          <div class="sd-item-sub">${l.org}</div>
+        </div>
+        <span class="sd-item-badge ${l.type}">${l.type==='radio'?'Radio':'Group'}</span>
+      </div>`;
+    });
+  }
+  if(contacts.length){
+    html+=`<div class="sd-section-label">Contacts</div>`;
+    contacts.forEach(c=>{
+      html+=`<div class="sd-item" onclick="addContactFromSearch('${schedId}','${c.name}','${c.email}')">
+        <div class="sd-item-icon contact" style="background:#f5f5f5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="sd-item-info">
+          <div class="sd-item-name">${c.name}</div>
+          <div class="sd-item-sub">${c.email}</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  sd.innerHTML = html;
+  sd.classList.add('show');
+}
+
+function hideDropdown(schedId){
+  document.getElementById('sd-'+schedId)?.classList.remove('show');
+}
+
+function clearSearch(btn, schedId){
+  const input = btn.closest('.search-wrap').querySelector('.search-input');
+  input.value='';
+  hideDropdown(schedId);
+}
+
+function addFromSearch(schedId, type, name, count, org){
+  hideDropdown(schedId);
+  const input = document.getElementById('sw-'+schedId)?.querySelector('.search-input');
+  if(input) input.value='';
+  addRecipRow(schedId, type, name, count+' members', org);
+  showToast(`"${name}" added to schedule.`,'success');
+}
+function addContactFromSearch(schedId, name, email){
+  hideDropdown(schedId);
+  const input = document.getElementById('sw-'+schedId)?.querySelector('.search-input');
+  if(input) input.value='';
+  const list = document.getElementById('recip-list-'+schedId);
+  if(!list) return;
+  const empty = list.querySelector('.recip-empty');
+  if(empty) empty.remove();
+  const div = document.createElement('div');
+  div.className='recip-row';
+  div.innerHTML=`
+    <div class="recip-type-icon contact" style="background:#f5f5f5">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <div class="recip-info">
+      <div class="recip-name">${name}</div>
+      <div class="recip-sub">${email} · Individual Contact</div>
+    </div>
+    <div class="recip-dl">Download <input type="checkbox"></div>
+    <button class="recip-del" onclick="removeRecip(this)" title="Remove">
+      <svg width="13" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3.5h12M5 3.5V2h4v1.5M2 3.5l.8 10h8.4l.8-10"/><line x1="5.5" y1="6.5" x2="5.5" y2="11"/><line x1="8.5" y1="6.5" x2="8.5" y2="11"/></svg>
+    </button>`;
+  // inject checkbox as first child
+  const chkEl = document.createElement('input');
+  chkEl.type='checkbox'; chkEl.className='recip-chk caster-chk';
+  chkEl.setAttribute('onclick','event.stopPropagation()');
+  chkEl.setAttribute('onchange','updateCasterBulkBar()');
+  div.insertBefore(chkEl, div.firstChild);
+  list.appendChild(div);
+  showToast(`"${name}" added to schedule.`,'success');
+}
+
+/* ─── TOAST ──────────────────────────── */
+function showToast(msg, type='info'){
+  const w = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`
+    ${type==='success'?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>':''}
+    ${type==='error'?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>':''}
+    ${msg}`;
+  w.appendChild(t);
+  setTimeout(()=>{ t.style.transition='opacity .3s'; t.style.opacity='0'; setTimeout(()=>t.remove(),320); },2800);
+}
+
+/* ─── MULTI-SELECT BULK DELETE (CASTER) ── */
+function initCasterCheckboxes() {
+  document.querySelectorAll('.recip-row').forEach(row => {
+    if (row.querySelector('.caster-chk')) return;
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.className = 'recip-chk caster-chk';
+    chk.setAttribute('onclick', 'event.stopPropagation()');
+    chk.setAttribute('onchange', 'updateCasterBulkBar()');
+    row.insertBefore(chk, row.firstChild);
+  });
+}
+
+function updateCasterBulkBar() {
+  const checked = document.querySelectorAll('.caster-chk:checked');
+  const bar = document.getElementById('caster-bulk-bar');
+  document.getElementById('caster-sel-count').textContent = checked.length;
+  bar.classList.toggle('show', checked.length > 0);
+  document.querySelectorAll('.recip-row').forEach(row => {
+    const chk = row.querySelector('.caster-chk');
+    row.classList.toggle('bulk-selected', !!(chk && chk.checked));
+  });
+}
+
+function openCasterBulkModal() {
+  const checked = document.querySelectorAll('.caster-chk:checked');
+  const list = document.getElementById('cbm-list');
+  list.innerHTML = '';
+  checked.forEach(chk => {
+    const row = chk.closest('.recip-row');
+    if (!row) return;
+    const name = row.querySelector('.recip-name')?.firstChild?.textContent?.trim() || 'Recipient';
+    const sub  = row.querySelector('.recip-sub')?.textContent?.trim() || '';
+    const item = document.createElement('div');
+    item.className = 'bm-item';
+    item.innerHTML = `
+      <div class="bm-item-ic">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ff4d4f" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div><div class="bm-item-name">${name}</div><div class="bm-item-type">${sub}</div></div>`;
+    list.appendChild(item);
+  });
+  document.getElementById('caster-bulk-overlay').classList.add('show');
+}
+
+function closeCasterBulkModal() {
+  document.getElementById('caster-bulk-overlay').classList.remove('show');
+}
+
+function confirmCasterBulkDelete() {
+  const checked = [...document.querySelectorAll('.caster-chk:checked')];
+  const count = checked.length;
+  checked.forEach(chk => {
+    const row = chk.closest('.recip-row');
+    if (row) { row.style.transition='opacity .2s'; row.style.opacity='0'; setTimeout(()=>row.remove(), 220); }
+  });
+  closeCasterBulkModal();
+  document.getElementById('caster-bulk-bar').classList.remove('show');
+  showToast(`${count} recipient${count > 1 ? 's' : ''} removed.`, 'info');
+}
+
+function clearCasterSelection() {
+  document.querySelectorAll('.caster-chk').forEach(c => c.checked = false);
+  document.querySelectorAll('.recip-row').forEach(r => r.classList.remove('bulk-selected'));
+  document.getElementById('caster-bulk-bar').classList.remove('show');
+}
+
+document.addEventListener('DOMContentLoaded', initCasterCheckboxes);
+</script>
+
+<!-- ── BULK CONFIRM MODAL (CASTER) ── -->
+<div class="bulk-overlay" id="caster-bulk-overlay">
+  <div class="bulk-modal">
+    <div class="bm-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff4d4f" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+    </div>
+    <div class="bm-title">Remove Selected Recipients</div>
+    <div class="bm-sub">Are you sure you want to remove the following recipients from this schedule? This action cannot be undone.</div>
+    <div class="bm-list" id="cbm-list"></div>
+    <div class="bm-actions">
+      <button class="bm-btn bm-cancel-btn" onclick="closeCasterBulkModal()">Cancel</button>
+      <button class="bm-btn bm-confirm" onclick="confirmCasterBulkDelete()">Yes, Delete All</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
